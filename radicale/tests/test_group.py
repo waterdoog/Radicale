@@ -458,6 +458,27 @@ permissions: r
         assert path_user1 in responses
         assert path_static_group1 not in responses
 
+    def test_move_into_group_collection(self) -> None:
+        """MOVE into a collection the user may write only through a group."""
+        self.configure({"auth": {"type": "htpasswd",
+                                 "htpasswd_filename": self.htpasswd_file_path,
+                                 "htpasswd_encryption": "plain"},
+                        "group": {"type": "htgroup",
+                                  "htgroup_filename": self.htgroup_file_path},
+                        "rights": {"type": "from_file",
+                                   "file": self.rights_file_path,
+                                   }})
+        os.mkdir(os.path.join(self.colpath, "collection-root", "GROUPS"))
+        path_group = "/GROUPS/" + base64.b64encode("admins".encode('utf-8')).decode('ascii') + "/"
+        self.mkcalendar(path_group, login="owner:ownerpw")
+        self.mkcalendar("/owner/calendar.ics/", login="owner:ownerpw")
+        path_item = "/owner/calendar.ics/event1.ics"
+        self.put(path_item, get_file_content("event1.ics"), login="owner:ownerpw")
+        # owner may write GROUPS/... only as a member of "admins"
+        self.request("MOVE", path_item, check=201, login="owner:ownerpw",
+                     HTTP_DESTINATION="http://127.0.0.1/" + path_group + "event1.ics")
+        self.get(path_group + "event1.ics", login="owner:ownerpw")
+
     def test_from_auth_rejects_other_auth_types(self) -> None:
         with open(self.htpasswd_file_path, "w") as f:
             f.write("tmp:bepo\n")

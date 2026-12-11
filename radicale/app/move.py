@@ -96,7 +96,7 @@ class ApplicationPartMove(ApplicationBase):
                 to_path = share['PathMapped']
                 to_user = share['Owner']
                 to_permissions_filter = share['Permissions']
-        to_access = Access(self._rights, to_user, set([]), to_path, to_permissions_filter)
+        to_access = Access(self._rights, to_user, user_groups, to_path, to_permissions_filter)
         if not to_access.check("w"):
             return httputils.NOT_ALLOWED
 
